@@ -56,10 +56,7 @@ export async function deleteDocument(userId: string, documentId: string): Promis
                      WHERE (c->>'documentId')::uuid = ANY($2::uuid[]))`,
       [userId, ids],
     );
-    await client.query("DELETE FROM documents WHERE user_id = $1 AND id = ANY($2::uuid[])", [
-      userId,
-      ids,
-    ]);
+    await client.query("DELETE FROM documents WHERE user_id = $1 AND id = ANY($2::uuid[])", [userId, ids]);
     return rows.map((r) => r.storage_path as string);
   });
 
@@ -85,8 +82,10 @@ export class UploadError extends Error {
 /** Strip any path, control chars and absurd length from a client-supplied filename. */
 export function cleanFilename(raw: string): string {
   const base = raw.replace(/\\/g, "/").split("/").pop() ?? "";
+  // Matching control characters is the whole point of this regex.
   // eslint-disable-next-line no-control-regex
-  const name = base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200);
+  const withoutControls = base.replace(/[\u0000-\u001f\u007f]/g, "");
+  const name = withoutControls.trim().slice(0, 200);
   return name || "untitled";
 }
 
@@ -156,7 +155,17 @@ export async function createDocument(
       `INSERT INTO documents (id, user_id, name, version, supersedes_id, status, content_hash, mime_type, size_bytes, storage_path)
        VALUES ($1,$2,$3,$4,$5,'processing',$6,$7,$8,$9)
        RETURNING id, name, version, status, size_bytes::int AS "sizeBytes", created_at AS "createdAt"`,
-      [id, userId, input.name, version, supersedesId, contentHash, MIME[input.kind], input.buffer.length, storagePath],
+      [
+        id,
+        userId,
+        input.name,
+        version,
+        supersedesId,
+        contentHash,
+        MIME[input.kind],
+        input.buffer.length,
+        storagePath,
+      ],
     );
     return { document: rows[0], storagePath };
   } catch (err) {

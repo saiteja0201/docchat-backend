@@ -24,9 +24,7 @@ test("reconstructs a table as markdown and keeps prose and headings", async () =
   const items = [
     { text: "Pricing Overview", x: 72, y: 720, size: 20 },
     { text: "Our plans are billed monthly and may change with notice.", x: 72, y: 690 },
-    ...rows.flatMap((r, i) =>
-      r.map((text, c) => ({ text, x: 72 + c * 150, y: 640 - i * 18 })),
-    ),
+    ...rows.flatMap((r, i) => r.map((text, c) => ({ text, x: 72 + c * 150, y: 640 - i * 18 }))),
     { text: "All prices exclude tax.", x: 72, y: 520 },
   ];
   const parsed = await parsePdf(await makePdf([items]));

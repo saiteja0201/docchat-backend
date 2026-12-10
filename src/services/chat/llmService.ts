@@ -43,7 +43,10 @@ const ANSWER_TOOL = {
           type: "object",
           properties: {
             source: { type: "string", description: "Source id such as S1" },
-            quote: { type: "string", description: "Verbatim, contiguous excerpt from that source (max 300 chars)" },
+            quote: {
+              type: "string",
+              description: "Verbatim, contiguous excerpt from that source (max 300 chars)",
+            },
           },
           required: ["source", "quote"],
         },

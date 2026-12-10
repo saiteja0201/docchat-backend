@@ -4,9 +4,10 @@ import { pool } from "./dbUtil";
 
 /** Minimal forward-only migration runner: applies *.sql files in name order, once each. */
 export async function migrate(): Promise<void> {
-  const dir = [path.resolve(__dirname, "../../migrations"), path.resolve(__dirname, "../../../migrations")].find(
-    (d) => fs.existsSync(d),
-  );
+  const dir = [
+    path.resolve(__dirname, "../../migrations"),
+    path.resolve(__dirname, "../../../migrations"),
+  ].find((d) => fs.existsSync(d));
   if (!dir) throw new Error("migrations directory not found");
   const client = await pool.connect();
   try {
@@ -17,11 +18,12 @@ export async function migrate(): Promise<void> {
          name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`,
     );
     const done = new Set(
-      (await client.query("SELECT name FROM schema_migrations")).rows.map(
-        (r) => r.name as string,
-      ),
+      (await client.query("SELECT name FROM schema_migrations")).rows.map((r) => r.name as string),
     );
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
     for (const file of files) {
       if (done.has(file)) continue;
       const sql = fs.readFileSync(path.join(dir, file), "utf8");

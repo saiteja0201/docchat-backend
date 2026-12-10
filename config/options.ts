@@ -1,12 +1,24 @@
 import dotenv from "dotenv";
+import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 
-// Local dev: .env sits at the repo root (../../ from config/, ../../../ from build/config/).
-// dotenv never overrides variables that are already set, so loading both is safe.
-// In Docker, compose injects the variables instead and no file is needed.
-for (const rel of ["../../.env", "../../../.env"]) {
-  dotenv.config({ path: path.resolve(__dirname, rel) });
+// Local dev: read backend/.env, then the repo-root .env (used by docker compose). Found by walking up
+// to this package's package.json, so it works from src (tsx) and from build/ alike and never reads
+// a .env outside the repo. dotenv doesn't override variables already set, so real env vars win.
+// In Docker, compose injects the variables and no file is needed.
+function backendRoot(): string {
+  let dir = __dirname;
+  while (!fs.existsSync(path.join(dir, "package.json"))) {
+    const parent = path.dirname(dir);
+    if (parent === dir) return process.cwd();
+    dir = parent;
+  }
+  return dir;
+}
+const root = backendRoot();
+for (const file of [path.join(root, ".env"), path.join(root, "..", ".env")]) {
+  dotenv.config({ path: file });
 }
 
 const schema = z.object({

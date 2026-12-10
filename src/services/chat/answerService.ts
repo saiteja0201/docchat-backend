@@ -57,7 +57,11 @@ export async function answerQuestion(
   // Fresh unguessable delimiter per request: a document can't forge a closing tag.
   const nonce = crypto.randomBytes(6).toString("hex");
   const system = buildSystemPrompt(nonce);
-  const prompt = buildPrompt(standalone === question ? question : `${question}\n(Interpreted as: ${standalone})`, chunks, nonce);
+  const prompt = buildPrompt(
+    standalone === question ? question : `${question}\n(Interpreted as: ${standalone})`,
+    chunks,
+    nonce,
+  );
 
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {

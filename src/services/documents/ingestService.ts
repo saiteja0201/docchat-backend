@@ -24,9 +24,7 @@ export async function ingest(job: IngestJob): Promise<void> {
     }
 
     // Context prefix helps retrieval: the embedding "knows" which document/section it is in.
-    const embedInputs = chunks.map(
-      (c) => `${job.name}${c.section ? ` — ${c.section}` : ""}\n${c.content}`,
-    );
+    const embedInputs = chunks.map((c) => `${job.name}${c.section ? ` — ${c.section}` : ""}\n${c.content}`);
     const vectors = await embedTexts(embedInputs, "document");
 
     const staleFiles = await withTransaction(async (client) => {
@@ -84,10 +82,7 @@ export async function ingest(job: IngestJob): Promise<void> {
     // The superseded version's original file is no longer needed; remove it.
     await Promise.all(staleFiles.map((p) => fs.rm(p, { force: true })));
   } catch (err) {
-    const message =
-      err instanceof ParseError
-        ? err.message
-        : "Processing failed. Please try again later.";
+    const message = err instanceof ParseError ? err.message : "Processing failed. Please try again later.";
     if (!(err instanceof ParseError)) console.error("ingest failed", job.documentId, err);
     await pool
       .query(

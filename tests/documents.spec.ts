@@ -89,10 +89,10 @@ after(async () => {
 });
 
 const policyV1Promise = pdf([
-    "Refund Policy",
-    "Customers may request a refund within 14 days of purchase.",
-    "Refunds are issued to the original payment method within 30 days.",
-  ]);
+  "Refund Policy",
+  "Customers may request a refund within 14 days of purchase.",
+  "Refunds are issued to the original payment method within 30 days.",
+]);
 const policyV1 = () => policyV1Promise;
 const policyV2 = () =>
   pdf([
@@ -114,7 +114,10 @@ test("upload is indexed and reaches 'ready' with chunks", async () => {
 
 test("PRIVACY: another user cannot see or delete the document", async () => {
   assert.deepEqual(await list(B), []);
-  const res = await fetch(`${base}/documents/${docV1.id}`, { method: "DELETE", headers: { cookie: B.cookie } });
+  const res = await fetch(`${base}/documents/${docV1.id}`, {
+    method: "DELETE",
+    headers: { cookie: B.cookie },
+  });
   assert.equal(res.status, 404);
   // still intact for the owner
   assert.equal((await list(A)).length, 1);
@@ -147,11 +150,18 @@ test("VERSIONING: replacing retires the old version's chunks and file", async ()
   assert.equal(docV2.version, 2);
 
   const visible = await list(A);
-  assert.deepEqual(visible.map((d) => d.id), [docV2.id]); // v1 no longer listed
+  assert.deepEqual(
+    visible.map((d) => d.id),
+    [docV2.id],
+  ); // v1 no longer listed
   assert.equal(await chunkCount(docV1.id), 0); // nothing from v1 is searchable
   assert.ok((await chunkCount(docV2.id)) >= 1);
   assert.ok(!fs.existsSync(oldPath));
-  const text = (await pool.query("SELECT content FROM chunks WHERE user_id = (SELECT id FROM users WHERE email=$1)", [emailA])).rows
+  const text = (
+    await pool.query("SELECT content FROM chunks WHERE user_id = (SELECT id FROM users WHERE email=$1)", [
+      emailA,
+    ])
+  ).rows
     .map((r) => r.content)
     .join(" ");
   assert.ok(text.includes("60 days") && !text.includes("14 days"));
@@ -178,7 +188,10 @@ test("failed replacement leaves the current version live, and deleting it doesn'
   assert.equal((await list(A)).find((d) => d.id === docV2.id)?.status, "ready");
   assert.ok((await chunkCount(docV2.id)) >= 1);
 
-  const del = await fetch(`${base}/documents/${failed.id}`, { method: "DELETE", headers: { cookie: A.cookie } });
+  const del = await fetch(`${base}/documents/${failed.id}`, {
+    method: "DELETE",
+    headers: { cookie: A.cookie },
+  });
   assert.equal(del.status, 200);
   assert.equal((await list(A)).find((d) => d.id === docV2.id)?.status, "ready");
 });
@@ -196,20 +209,31 @@ test("text and markdown files are indexed", async () => {
   const { status, body } = await upload(A, "onboarding.md", md);
   assert.equal(status, 202);
   const d = await waitFor(A, body.document.id, "ready");
-  const kinds = (await pool.query("SELECT kind FROM chunks WHERE document_id=$1", [d.id])).rows.map((r) => r.kind);
+  const kinds = (await pool.query("SELECT kind FROM chunks WHERE document_id=$1", [d.id])).rows.map(
+    (r) => r.kind,
+  );
   assert.ok(kinds.includes("table"));
 });
 
 test("HARD DELETE: rows, chunks, embeddings and the file are gone", async () => {
   const row = (await pool.query("SELECT storage_path FROM documents WHERE id=$1", [docV2.id])).rows[0];
   assert.ok(fs.existsSync(row.storage_path));
-  const res = await fetch(`${base}/documents/${docV2.id}`, { method: "DELETE", headers: { cookie: A.cookie } });
+  const res = await fetch(`${base}/documents/${docV2.id}`, {
+    method: "DELETE",
+    headers: { cookie: A.cookie },
+  });
   assert.equal(res.status, 200);
 
-  assert.equal((await pool.query("SELECT 1 FROM documents WHERE id = ANY($1)", [[docV1.id, docV2.id]])).rowCount, 0);
+  assert.equal(
+    (await pool.query("SELECT 1 FROM documents WHERE id = ANY($1)", [[docV1.id, docV2.id]])).rowCount,
+    0,
+  );
   assert.equal(await chunkCount(docV2.id), 0);
   assert.ok(!fs.existsSync(row.storage_path));
   // deleting again is a 404, not an error
-  const again = await fetch(`${base}/documents/${docV2.id}`, { method: "DELETE", headers: { cookie: A.cookie } });
+  const again = await fetch(`${base}/documents/${docV2.id}`, {
+    method: "DELETE",
+    headers: { cookie: A.cookie },
+  });
   assert.equal(again.status, 404);
 });

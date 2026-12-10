@@ -28,13 +28,15 @@ const chatLimiter = rateLimit({
 chatRouter.post("/chat", requireAuth, chatLimiter, async (req, res, next) => {
   try {
     const parsed = chatBodySchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
+    if (!parsed.success)
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
     const userId = req.user!.id;
     const { question } = parsed.data;
 
     let conversationId = parsed.data.conversationId;
     if (conversationId) {
-      if (!(await conversationExists(userId, conversationId))) return res.status(404).json({ error: "Not found" });
+      if (!(await conversationExists(userId, conversationId)))
+        return res.status(404).json({ error: "Not found" });
     } else {
       conversationId = (await createConversation(userId, question)).id;
     }
@@ -46,7 +48,13 @@ chatRouter.post("/chat", requireAuth, chatLimiter, async (req, res, next) => {
 
     const content = result.refused ? result.message : result.answer;
     // Refusals are stored without citations; answers only ever carry server-verified ones.
-    const saved = await addMessage(userId, conversationId, "assistant", content, result.refused ? null : result.citations);
+    const saved = await addMessage(
+      userId,
+      conversationId,
+      "assistant",
+      content,
+      result.refused ? null : result.citations,
+    );
 
     res.json({
       conversationId,

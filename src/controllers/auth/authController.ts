@@ -57,10 +57,7 @@ authRouter.post("/login", limiter, async (req, res, next) => {
     const fail = () => res.status(401).json({ error: "Invalid email or password" });
     if (!parsed.success) return fail();
     const { email, password } = parsed.data;
-    const { rows } = await pool.query(
-      "SELECT id, email, password_hash FROM users WHERE email = $1",
-      [email],
-    );
+    const { rows } = await pool.query("SELECT id, email, password_hash FROM users WHERE email = $1", [email]);
     const row = rows[0];
     if (!row || !(await verify(row.password_hash, password))) return fail();
     const { token, expiresAt } = await createSession(row.id);

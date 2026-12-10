@@ -75,7 +75,8 @@ function ordered(data: { embedding: number[]; index: number }[], expected: numbe
   if (data.length !== expected) throw new Error("Embedding provider returned wrong count");
   const sorted = [...data].sort((a, b) => a.index - b.index).map((d) => d.embedding);
   for (const v of sorted) {
-    if (v.length !== EMBEDDING_DIM) throw new Error(`Embedding has ${v.length} dims, expected ${EMBEDDING_DIM}`);
+    if (v.length !== EMBEDDING_DIM)
+      throw new Error(`Embedding has ${v.length} dims, expected ${EMBEDDING_DIM}`);
   }
   return sorted;
 }

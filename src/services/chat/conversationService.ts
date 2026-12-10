@@ -5,14 +5,17 @@ import type { Citation } from "../../helpers/citationVerifier";
 
 export async function createConversation(userId: string, title: string) {
   const { rows } = await pool.query(
-    "INSERT INTO conversations(user_id, title) VALUES ($1,$2) RETURNING id, title, created_at AS \"createdAt\"",
+    'INSERT INTO conversations(user_id, title) VALUES ($1,$2) RETURNING id, title, created_at AS "createdAt"',
     [userId, title.slice(0, 80)],
   );
   return rows[0] as { id: string; title: string; createdAt: string };
 }
 
 export async function conversationExists(userId: string, id: string): Promise<boolean> {
-  const { rows } = await pool.query("SELECT 1 FROM conversations WHERE id = $1 AND user_id = $2", [id, userId]);
+  const { rows } = await pool.query("SELECT 1 FROM conversations WHERE id = $1 AND user_id = $2", [
+    id,
+    userId,
+  ]);
   return rows.length > 0;
 }
 
@@ -78,6 +81,8 @@ export async function getMessages(userId: string, conversationId: string) {
   }
   return rows.map((m) => ({
     ...m,
-    citations: m.citations ? m.citations.map((c: Citation) => ({ ...c, stale: stale.has(c.documentId) })) : null,
+    citations: m.citations
+      ? m.citations.map((c: Citation) => ({ ...c, stale: stale.has(c.documentId) }))
+      : null,
   }));
 }

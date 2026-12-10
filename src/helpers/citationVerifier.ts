@@ -19,7 +19,10 @@ export type Citation = {
 
 /** Lowercase and collapse everything that isn't a letter/digit, so table pipes and spacing don't matter. */
 export function normalize(s: string): string {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 type Verified = { ok: true; answer: string; citations: Citation[] } | { ok: false; problems: string[] };
