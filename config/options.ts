@@ -22,7 +22,20 @@ for (const file of [path.join(root, ".env"), path.join(root, "..", ".env")]) {
 }
 
 const schema = z.object({
-  DATABASE_URL: z.string().min(1),
+  // Either DATABASE_URL, or the discrete DB_* variables below (DATABASE_URL wins if both are set).
+  DATABASE_URL: z.string().optional(),
+  DB_HOST: z.string().optional(),
+  DB_PORT: z.coerce.number().default(5432),
+  DB_NAME: z.string().default("docchat"),
+  DB_USER: z.string().optional(),
+  DB_PASSWORD: z.string().optional(),
+  // Optional Postgres schema to keep this app's tables in (created at boot if missing).
+  DB_SCHEMA: z
+    .string()
+    .regex(/^[a-z_][a-z0-9_]*$/i, "DB_SCHEMA must be a plain identifier")
+    .optional(),
+  DB_MIN_CLIENTS: z.coerce.number().int().min(0).default(0),
+  DB_MAX_CLIENTS: z.coerce.number().int().min(1).default(10),
   PORT: z.coerce.number().default(4000),
   APP_ORIGIN: z.string().default("http://localhost:3000"),
   COOKIE_SECURE: z
@@ -46,6 +59,11 @@ const schema = z.object({
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   console.error("Invalid environment:", parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+if (!parsed.data.DATABASE_URL && !(parsed.data.DB_HOST && parsed.data.DB_USER)) {
+  console.error("Invalid environment: set DATABASE_URL, or DB_HOST + DB_USER (+ DB_PASSWORD).");
   process.exit(1);
 }
 
