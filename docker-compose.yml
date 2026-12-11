@@ -1,0 +1,36 @@
+# Backend + Postgres(pgvector). `docker compose up -d db` alone is enough for local `npm run dev`.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: docchat
+      POSTGRES_DB: docchat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docchat"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:55432:5432"
+
+  backend:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://docchat:${POSTGRES_PASSWORD}@db:5432/docchat
+      UPLOAD_DIR: /data/uploads
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
+  uploads:
