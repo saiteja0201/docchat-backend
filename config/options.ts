@@ -46,7 +46,7 @@ const schema = z.object({
   LLM_PROVIDER: z.enum(["anthropic", "gemini"]).default("anthropic"),
   ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_ANSWER_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_ANSWER_MODEL: z.string().default("gemini-3.5-flash"),
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   ANSWER_MODEL: z.string().default("claude-sonnet-5-5"),
   REWRITE_MODEL: z.string().default("claude-haiku-5-5"),
