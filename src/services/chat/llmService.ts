@@ -22,7 +22,7 @@ export interface Llm {
   condense(history: { role: "user" | "assistant"; content: string }[], question: string): Promise<string>;
 }
 
-const ANSWER_TOOL = {
+export const ANSWER_TOOL = {
   name: "submit_answer",
   description: "Submit the final answer with verbatim supporting quotes.",
   input_schema: {

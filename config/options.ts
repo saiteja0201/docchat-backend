@@ -42,13 +42,18 @@ const schema = z.object({
     .transform((v) => v === "true"),
   UPLOAD_DIR: z.string().default("./uploads"),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
+  // Which model writes the cited answers. "gemini" has a free API tier (Google AI Studio key).
+  LLM_PROVIDER: z.enum(["anthropic", "gemini"]).default("anthropic"),
   ANTHROPIC_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_ANSWER_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   ANSWER_MODEL: z.string().default("claude-sonnet-5-5"),
   REWRITE_MODEL: z.string().default("claude-haiku-5-5"),
   // Coarse relevance gate: below this best cosine similarity (and no keyword hit) we refuse
   // without calling the model. Provider-dependent; tune against /eval.
   RETRIEVAL_MIN_SIM: z.coerce.number().default(0.2),
-  EMBEDDING_PROVIDER: z.enum(["openai", "voyage", "fake"]).default("openai"),
+  EMBEDDING_PROVIDER: z.enum(["openai", "voyage", "gemini", "fake"]).default("openai"),
   OPENAI_API_KEY: z.string().optional(),
   VOYAGE_API_KEY: z.string().optional(),
   EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),

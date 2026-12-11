@@ -22,6 +22,8 @@ async function embedBatch(batch: string[], kind: EmbedKind): Promise<number[][]>
       return openai(batch);
     case "voyage":
       return voyage(batch, kind);
+    case "gemini":
+      return gemini(batch, kind);
     case "fake":
       return batch.map(fakeEmbedding);
   }
@@ -69,6 +71,52 @@ async function voyage(input: string[], kind: EmbedKind) {
     "Voyage",
   );
   return ordered(json.data, input.length);
+}
+
+/**
+ * Gemini batchEmbedContents. gemini-embedding-001 returns 3072 dims by default; we request 1024 via
+ * outputDimensionality. Truncated vectors are not unit length for this model, so we L2-normalise
+ * (cosine distance is scale-invariant, but normalising keeps scores comparable to other providers).
+ */
+async function gemini(input: string[], kind: EmbedKind) {
+  const key = config.GEMINI_API_KEY;
+  if (!key) throw new Error("Gemini API key is not configured");
+  const model = `models/${config.GEMINI_EMBEDDING_MODEL}`;
+  const body = {
+    requests: input.map((text) => ({
+      model,
+      content: { parts: [{ text }] },
+      taskType: kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT",
+      outputDimensionality: EMBEDDING_DIM,
+    })),
+  };
+  // Free-tier quotas are tight; back off on rate limits a few times.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/${model}:batchEmbedContents`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { embeddings?: { values?: number[] }[] };
+      const vectors = (json.embeddings ?? []).map((e) => e.values ?? []);
+      return ordered(
+        vectors.map((v, index) => ({ embedding: l2normalize(v), index })),
+        input.length,
+      );
+    }
+    if (attempt < 3 && (res.status === 429 || res.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      continue;
+    }
+    throw new Error(`Gemini embeddings request failed (${res.status})`);
+  }
+}
+
+function l2normalize(v: number[]): number[] {
+  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+  return norm > 0 ? v.map((x) => x / norm) : v;
 }
 
 function ordered(data: { embedding: number[]; index: number }[], expected: number) {
